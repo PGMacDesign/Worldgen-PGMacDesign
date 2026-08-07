@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Worldgen Mod: Design Document</title>
+<style>
+  :root {
+    --bg: #faf8f5;
+    --surface: #ffffff;
+    --surface-2: #f2efe9;
+    --text: #23201c;
+    --text-dim: #5f584f;
+    --border: #ded7cc;
+    --accent: #3f7d5a;
+    --accent-dim: #e3efe7;
+    --warn: #9a6414;
+    --warn-dim: #fbf1de;
+    --code-bg: #f0ece4;
+    --max: 74ch;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16181a;
+      --surface: #1d2023;
+      --surface-2: #23272b;
+      --text: #e8e4dd;
+      --text-dim: #a09a91;
+      --border: #333940;
+      --accent: #6fbf92;
+      --accent-dim: #1c2c24;
+      --warn: #d9a55f;
+      --warn-dim: #2b2419;
+      --code-bg: #24282c;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16181a; --surface: #1d2023; --surface-2: #23272b;
+    --text: #e8e4dd; --text-dim: #a09a91; --border: #333940;
+    --accent: #6fbf92; --accent-dim: #1c2c24;
+    --warn: #d9a55f; --warn-dim: #2b2419; --code-bg: #24282c;
+  }
+  :root[data-theme="light"] {
+    --bg: #faf8f5; --surface: #ffffff; --surface-2: #f2efe9;
+    --text: #23201c; --text-dim: #5f584f; --border: #ded7cc;
+    --accent: #3f7d5a; --accent-dim: #e3efe7;
+    --warn: #9a6414; --warn-dim: #fbf1de; --code-bg: #f0ece4;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding: 0 1.25rem 6rem;
+  }
+  .wrap { max-width: 62rem; margin: 0 auto; }
+
+  header.hero {
+    padding: 3.5rem 0 2rem;
+    border-bottom: 3px solid var(--accent);
+    margin-bottom: 2.5rem;
+  }
+  .eyebrow {
+    font-size: .74rem; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--accent); font-weight: 700; margin: 0 0 .6rem;
+  }
+  h1 { font-size: clamp(1.9rem, 4.5vw, 2.9rem); line-height: 1.12; margin: 0 0 .75rem; letter-spacing: -.02em; }
+  .lede { font-size: 1.12rem; color: var(--text-dim); max-width: var(--max); margin: 0; }
+  .meta { margin-top: 1.5rem; font-size: .84rem; color: var(--text-dim); }
+  .meta code { background: none; padding: 0; }
+
+  h2 {
+    font-size: 1.5rem; margin: 3.25rem 0 .5rem; letter-spacing: -.01em;
+    padding-top: 1.25rem; border-top: 1px solid var(--border);
+  }
+  h2:first-of-type { border-top: none; padding-top: 0; }
+  h3 { font-size: 1.1rem; margin: 2rem 0 .4rem; }
+  h4 { font-size: .95rem; margin: 1.4rem 0 .3rem; color: var(--text-dim);
+       text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+  p, ul, ol { max-width: var(--max); }
+  p { margin: .8rem 0; }
+  ul, ol { padding-left: 1.3rem; }
+  li { margin: .35rem 0; }
+  a { color: var(--accent); }
+
+  code, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .88em; }
+  code { background: var(--code-bg); padding: .12em .38em; border-radius: 3px; }
+  pre {
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px;
+    padding: .9rem 1rem; overflow-x: auto; font-size: .85rem; line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+
+  .tablewrap { overflow-x: auto; margin: 1.1rem 0; border: 1px solid var(--border); border-radius: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; background: var(--surface); }
+  th, td { text-align: left; padding: .6rem .75rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--surface-2); font-weight: 700; font-size: .8rem;
+       text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+
+  .box {
+    border-left: 3px solid var(--accent); background: var(--accent-dim);
+    padding: .9rem 1.1rem; border-radius: 0 6px 6px 0; margin: 1.25rem 0; max-width: var(--max);
+  }
+  .box.warn { border-left-color: var(--warn); background: var(--warn-dim); }
+  .box p:first-child { margin-top: 0; }
+  .box p:last-child { margin-bottom: 0; }
+  .box .label {
+    display: block; font-size: .7rem; font-weight: 700; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: .35rem;
+  }
+  .box.warn .label { color: var(--warn); }
+
+  .tag {
+    display: inline-block; font-size: .68rem; font-weight: 700; letter-spacing: .06em;
+    text-transform: uppercase; padding: .12em .5em; border-radius: 3px;
+    background: var(--accent-dim); color: var(--accent); border: 1px solid var(--accent);
+    vertical-align: middle; white-space: nowrap;
+  }
+  .tag.assume { background: var(--warn-dim); color: var(--warn); border-color: var(--warn); }
+
+  nav.toc {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 1.1rem 1.4rem; margin: 0 0 2rem; max-width: var(--max);
+  }
+  nav.toc p { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase;
+              font-weight: 700; color: var(--text-dim); margin: 0 0 .5rem; }
+  nav.toc ol { margin: 0; padding-left: 1.2rem; font-size: .92rem; }
+  nav.toc li { margin: .18rem 0; }
+
+  .scenario {
+    border: 1px solid var(--border); border-radius: 8px; background: var(--surface);
+    padding: 1.1rem 1.3rem; margin: 1.1rem 0; max-width: var(--max);
+  }
+  .scenario h4 { margin-top: 0; color: var(--accent); }
+
+  footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--border);
+           font-size: .85rem; color: var(--text-dim); max-width: var(--max); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <p class="eyebrow">Design Document</p>
+  <h1>A worldgen mod that puts destinations in your world</h1>
+  <p class="lede">A standalone Minecraft mod that places rare, composed settlement sites into any
+  world. Not a terrain generator, not a difficulty mod, not an RFTools addon. It works in vanilla
+  survival, and it goes into overdrive inside purpose-built exploration dimensions.</p>
+  <p class="meta">Status: design, pre-implementation &middot; Target: Minecraft 1.20.1 Forge plus NeoForge 1.21.1&ndash;26.2</p>
+</header>
+
+<nav class="toc">
+  <p>Contents</p>
+  <ol>
+    <li><a href="#goals">Goals and non-goals</a></li>
+    <li><a href="#site">The core idea: the site</a></li>
+    <li><a href="#layers">Content layers</a></li>
+    <li><a href="#density">Density profiles</a></li>
+    <li><a href="#archetypes">Site archetypes</a></li>
+    <li><a href="#supply">Content supply</a></li>
+    <li><a href="#ux">What players actually experience</a></li>
+    <li><a href="#architecture">Architecture decision</a></li>
+    <li><a href="#findings">Verified technical findings</a></li>
+    <li><a href="#dimlet">The MC3DPrint dimlet (separate feature)</a></li>
+    <li><a href="#gaps">Open questions</a></li>
+    <li><a href="#sequence">Sequencing</a></li>
+  </ol>
+</nav>
+
+<h2 id="goals">1. Goals and non-goals</h2>
+
+<p>The design target is a specific feeling: <strong>every new world has something neat to find,
+and finding it is worth the trip.</strong> Everything below follows from that.</p>
+
+<h4>Goals</h4>
+<ul>
+  <li><strong>Built content is the payload.</strong> The interesting randomness is what has been
+  built in a world and where, not what shape the ground is.</li>
+  <li><strong>Multiple scales.</strong> Horizon-visible landmarks, settlement-scale clusters,
+  and small standalone finds each do a different job.</li>
+  <li><strong>Implied history.</strong> Roads that connect real places, sites that read as having
+  been used. Following a road to see where it goes is one of the strongest exploration hooks
+  available.</li>
+  <li><strong>Discoverable under flight.</strong> Players routinely have creative or mod-granted
+  flight in the late game. Content that cannot be spotted from altitude effectively does not
+  exist.</li>
+  <li><strong>Survival-world compatible.</strong> A player must still be able to find pristine
+  wilderness and build a base without the mod in their way.</li>
+  <li><strong>Content agnostic.</strong> No asset is ever referenced by name in code. No enums, no
+  hardcoded lists. Content is discovered at runtime and selected by metadata, so new assets work
+  without a mod update.</li>
+  <li><strong>Density is the player's decision.</strong> All shipped frequencies are defaults.
+  Every layer is tunable per dimension, in both directions, up to saturation.</li>
+</ul>
+
+<h4>Explicit non-goals</h4>
+<p>These were considered and deliberately rejected. They are listed so future work does not
+quietly reintroduce them.</p>
+<ul>
+  <li><strong>Traversal challenge.</strong> Movement puzzles, gap-crossing, vertical mazes.
+  Negated by the flight assumption.</li>
+  <li><strong>Systemic rule twists.</strong> Per-world physics changes, forced darkness,
+  crumbling blocks. Adds friction rather than discovery.</li>
+  <li><strong>Difficulty gradients.</strong> Danger scaling with distance from spawn.</li>
+  <li><strong>Resource economy.</strong> Worlds with unique ores or extraction identities.</li>
+  <li><strong>New terrain generators.</strong> Terrain is the canvas, not the subject.</li>
+</ul>
+
+<div class="box">
+  <span class="label">Design principle</span>
+  <p>Rejecting the mechanics axis entirely is what makes the scope tractable. This mod adds
+  <em>places</em>, and nothing else. It does not change how the game plays.</p>
+</div>
+
+<h2 id="site">2. The core idea: the site</h2>
+
+<p>The unit of placement is never an individual structure. It is a <strong>site</strong>: a
+composed settlement of roughly 15 to 40 buildings with streets between them, a boundary, a
+central feature, terrain flattened and blended underneath, and loot distributed by building role.
+A few hundred blocks across. Finding one is an afternoon, not a chest grab.</p>
+
+<p>This matters because it solves a problem that decay passes only paper over. A pristine,
+player-quality building alone in a forest reads as <em>someone was in creative mode here</em>.
+The problem is not that the building is intact, it is that it is <strong>contextless</strong>.</p>
+
+<p>Vanilla villages are pristine. Perfect right angles, undamaged, well lit. Nobody finds them
+uncanny, because a village is composed: buildings, paths connecting them, farms at the edge, a
+bell at the center. Composition supplies the context that makes intactness read as intentional.</p>
+
+<div class="box">
+  <span class="label">Consequence</span>
+  <p>Composition is mandatory. Decay is optional, and becomes a stylistic axis rather than a fix
+  (see <a href="#archetypes">site archetypes</a>).</p>
+</div>
+
+<h3>Rarity is a feature, not a compromise</h3>
+
+<p>Sites are rare. Woodland-mansion rare, or slightly more common. This is not a concession to
+avoid annoying survival players, it is better design on its own terms.</p>
+
+<p>Minecraft has already validated this pattern repeatedly: woodland mansions, ancient cities,
+ocean monuments, end cities, strongholds, trial chambers. All enormous, all rare, all deliberate
+destinations. Nobody complains that mansions ruin their world, because the other 99% is still
+theirs, and the 1% is a genuine event.</p>
+
+<p>The target ratio is roughly <strong>95% untouched wilderness, 5% spectacle</strong>. That beats
+uniform light sprinkle (forgettable) and saturation (fatigue) at the same time.</p>
+
+<h2 id="layers">3. Content layers</h2>
+
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Layer</th><th>Scale</th><th>Job</th><th>Supply</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Horizon landmarks</strong></td><td>Enormous, 60&ndash;150 blocks tall</td>
+        <td>Visible from far off. Pulls the player toward it.</td>
+        <td>Composition, terraforming, or scanned megastructures</td></tr>
+    <tr><td><strong>Sites</strong></td><td>Settlement, 150&ndash;400 blocks across</td>
+        <td>The main event. Sustained exploration with a payoff.</td>
+        <td>Procedural composition from a building library</td></tr>
+    <tr><td><strong>Roads</strong></td><td>Linear, site to site</td>
+        <td>Navigation, and the implied history that makes a world feel inhabited.</td>
+        <td>Terrain-aware pathfinding</td></tr>
+    <tr><td><strong>Wilderness finds</strong></td><td>Single structure</td>
+        <td>Pays off the gaps between sites so travel is not dead time.</td>
+        <td>Building library, placed sparsely</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>Sites are real Minecraft structures</h3>
+
+<p>Sites and horizon landmarks register as genuine structures with their own
+<code>structure_set</code>, not as features attached through a biome modifier. This inherits a
+large amount of engine behaviour for free:</p>
+
+<ul>
+  <li><strong>Spacing and separation</strong> via <code>RandomSpreadStructurePlacement</code>,
+  which <em>is</em> the density configuration described in section 4. The player-facing knob and
+  the engine mechanism are the same thing.</li>
+  <li><strong>Exclusion zones</strong> against vanilla villages, outposts, and any other structure
+  competing for the same ground.</li>
+  <li><strong>Terrain adaptation</strong> and structure references recorded in chunk data.</li>
+  <li><strong><code>/locate</code> support</strong>, which players will expect.</li>
+  <li><strong>Datapack tunability</strong> for pack authors who need more than the config offers.</li>
+</ul>
+
+<div class="box">
+  <span class="label">Useful side effect</span>
+  <p>Because RFTools' <code>possibleStructureSets()</code> override is commented out, its
+  dimensions fall back to default placement across the entire structure-set registry. A custom
+  structure set therefore generates inside RFTools dimensions <strong>automatically</strong>, with
+  no integration work. The upstream bug happens to work in this design's favour.</p>
+</div>
+
+<p>Small wilderness finds remain plain features placed through a biome modifier, where spacing
+control and <code>/locate</code> are not worth the registration overhead.</p>
+
+<h3>The entry signal rule</h3>
+
+<p>Every placed thing must advertise itself at flight altitude. A beacon beam, a glow, a
+distinctive silhouette, a lit cave mouth, a scar in the terrain, a road leading to it. This is a
+hard rule applied at placement time, not a property of individual content.</p>
+
+<p>The corollary is that underground and interior content is fully viable, provided the entrance
+is marked. Without a marker it is invisible content and should not be generated at all.</p>
+
+<h2 id="density">4. Density profiles</h2>
+
+<p>The engine does not change between vanilla and a dedicated exploration dimension. Only density
+parameters change. There is no reduced "vanilla mode" with a lower quality bar.</p>
+
+<p>The values below are <strong>shipped defaults, not fixed behaviour</strong>. Every one of them is
+config-driven and tunable in both directions, from near-empty up to full saturation. A player who
+wants a theme-park overworld must be able to have one.</p>
+
+<div class="tablewrap">
+<table>
+  <thead><tr><th></th><th>Vanilla overworld (default)</th><th>Exploration dimension</th><th>Off</th></tr></thead>
+  <tbody>
+    <tr><td>Sites</td><td>1 per few thousand blocks</td><td>4&ndash;8 per world, close together</td><td>&mdash;</td></tr>
+    <tr><td>Roads</td><td>Rare, short spurs</td><td>Yes, connecting all sites</td><td>&mdash;</td></tr>
+    <tr><td>Horizon landmarks</td><td>Occasional, standalone</td><td>Regular</td><td>&mdash;</td></tr>
+    <tr><td>Wilderness finds</td><td>Sparse</td><td>Sparse but meaningful</td><td>&mdash;</td></tr>
+    <tr><td>Wilderness between</td><td>Vast, genuinely empty</td><td>Crossable</td><td>All of it</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>A vanilla player gets fewer sites, further apart, which is correct because they also want
+somewhere to live. A player who minted a dimension specifically to explore gets the full region
+graph. Same content, same code.</p>
+
+<h3>Configuration model</h3>
+
+<p>Three requirements shape it:</p>
+
+<ul>
+  <li><strong>Per layer, not one global multiplier.</strong> Wanting a find every couple hundred
+  blocks while keeping megastructures rare enough to stay special is a reasonable and likely
+  preference. A single knob would couple them.</li>
+  <li><strong>Per dimension.</strong> Overworld, Nether, End, and any modded or minted dimension
+  each get their own block, with a <code>default</code> applying to anything unlisted.</li>
+  <li><strong>Vanilla's idiom, because it is literally the same mechanism.</strong> Since sites are
+  real structures, these values feed straight into
+  <code>RandomSpreadStructurePlacement(spacing, separation, ...)</code>. This is not a config layer
+  translating into something else; it is the engine's own placement parameters exposed directly.
+  Behaviour is predictable and a player can reason about it exactly as they reason about villages.</li>
+</ul>
+
+<pre><code>[density.default]
+  siteSpacing            = 200   # average chunks between sites
+  siteSeparation         = 120   # minimum chunks between sites
+  landmarkSpacing        = 320
+  wildernessFindSpacing  = 40
+  roads                  = false
+
+[density.minecraft_overworld]
+  siteSpacing            = 200   # set to 20 for a theme-park overworld
+  roads                  = false
+
+[density.rftoolsdim]
+  siteSpacing            = 24
+  landmarkSpacing        = 40
+  roads                  = true</code></pre>
+
+<p>A datapack path should exist alongside the config for pack authors who need finer control than
+per-dimension blocks allow.</p>
+
+<div class="box warn">
+  <span class="label">Inherent caveat</span>
+  <p>Worldgen settings only affect chunks that have not generated yet. Raising density in an
+  existing world produces a visible seam: sparse where the player has already explored, dense
+  beyond the frontier. This is a property of Minecraft, not of this mod, and cannot be engineered
+  away. It should be documented wherever the density settings are surfaced.</p>
+</div>
+
+<h2 id="archetypes">5. Site archetypes</h2>
+
+<p>Once composition supplies context, decay is freed up to be a mood axis. The same building
+library serves three very different feelings through a post-processing pass.</p>
+
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Archetype</th><th>Treatment</th><th>Feel</th><th>Loot</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Living settlement</strong></td><td>Intact, lit, functional, possibly inhabited</td>
+        <td>A place people use</td><td>Modest, domestic</td></tr>
+    <tr><td><strong>Abandoned settlement</strong></td><td>Overgrown, partial collapse, dark, mobbed</td>
+        <td>Recently lost</td><td>Good</td></tr>
+    <tr><td><strong>Ancient ruin field</strong></td><td>Heavy collapse, partially buried, weathered</td>
+        <td>Very old, pre-history</td><td>Best</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>This is a large multiplier on existing content: one library, three moods, driven entirely by
+post-processing rather than by authoring three separate sets of buildings.</p>
+
+<p>An optional coherence layer sits above this, rolling a theme per world (for example Overgrown
+Ruin, Frozen Machine, Bone Desert) that biases palette, archetype, and building selection. It must
+be <strong>toggleable</strong>: with it off, worlds roll freely and chaotically, which is a
+legitimate thing to want.</p>
+
+<h2 id="supply">6. Content supply</h2>
+
+<p>Placement logic is worthless without content to place, and hand-authoring enough structures to
+keep procedural worlds fresh does not scale. The supply strategy is the load-bearing part of this
+design.</p>
+
+<h3>Two generators, not one</h3>
+
+<p>The single most important structural decision in this design: content comes from two
+fundamentally different mechanisms, and confusing them is what makes the megastructure layer look
+impossible.</p>
+
+<div class="tablewrap">
+<table>
+  <thead><tr><th></th><th>Assembler</th><th>Synthesizer</th></tr></thead>
+  <tbody>
+    <tr><td>Input</td><td>Pre-made assets</td><td>Math and rule systems</td></tr>
+    <tr><td>Output</td><td>Exact repeats of authored work</td><td>Different every instance</td></tr>
+    <tr><td>Scales to</td><td>Whatever was authored</td><td>Arbitrarily large, at no extra cost</td></tr>
+    <tr><td>Requires a library</td><td>Yes</td><td><strong>No</strong></td></tr>
+    <tr><td>Responsible for</td><td>Site interiors, wilderness finds</td><td>Megastructures, terrain sculpts</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="box">
+  <span class="label">Why megastructures must be synthesized</span>
+  <p>A scanned megastructure is identical in every world. The player sees the colossal statue once,
+  it is spectacular, and in the next world it is furniture. <strong>Awe does not survive
+  repetition</strong>, and awe is the entire job of that layer. Scale and silhouette are procedural
+  properties, so the layer that most needs variety is also the layer that least needs assets.</p>
+</div>
+
+<h4>Synthesizer families, ranked by awe per unit of effort</h4>
+
+<ol>
+  <li><strong>Terrain-scale sculpting.</strong> Raise and carve landforms into obviously artificial
+  shapes: a mountain terraced into a stepped ziggurat, a spiral peak, a mesa cut into concentric
+  rings, a colossal form half-buried and eroded. Uses the world's own blocks, needs almost no
+  assets, and the silhouette reads from a thousand blocks. Best ratio in the whole design.</li>
+  <li><strong>Primitive megaforms.</strong> Colossal rings, arches, obelisks, shattered domes,
+  floating monoliths. Voxelized primitives with boolean operations and an erosion pass. A ruined
+  ring 150 blocks across, half-sunk in a desert, is striking and cheap.</li>
+  <li><strong>Shape grammars.</strong> Rule systems that grow towers, buttresses, spans, and spires.
+  Infinitely variable architecture at any scale. Where "cathedral the size of a mountain" comes
+  from.</li>
+  <li><strong>Statue synthesis.</strong> A parameterized skeleton fleshed into voxels with a
+  material palette. The literal colossal sculpture. Highest specificity and highest effort; defer
+  until the cheaper three prove the layer works.</li>
+</ol>
+
+<p>The strongest results are hybrid: <strong>synthesize the megastructure, decorate it with
+assets.</strong> The ziggurat is generated, the temple on its summit is an authored building. Scale
+from math, detail from the library.</p>
+
+<h3>Agnostic content discovery</h3>
+
+<div class="box">
+  <span class="label">Rule</span>
+  <p>No asset is ever referenced by name in code. No enum of blueprint names, no hardcoded list.
+  Assets are enumerated at runtime from whatever providers are present, and chosen by
+  <strong>metadata</strong> rather than identity: the engine asks for "a medium residential
+  building that sits on flat ground," never for <code>bakery</code>.</p>
+</div>
+
+<p>This is what lets new content work without a mod update. Add a blueprint, and the next world
+that needs a medium residential building can pick it.</p>
+
+<p>Selection metadata degrades gracefully in three tiers, so unlabeled content still works:</p>
+
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Tier</th><th>Source of metadata</th><th>Placement quality</th></tr></thead>
+  <tbody>
+    <tr><td>Declared</td><td>Side-car manifest: terrain fit, role, rarity, theme affinity</td><td>Good</td></tr>
+    <tr><td>Inferred</td><td>Block-composition heuristics. A furnace and anvil imply a blacksmith,
+        bookshelves a library, mostly farmland a farm.</td><td>Acceptable</td></tr>
+    <tr><td>Intrinsic</td><td>Always available from the asset itself: dimensions, and required mods</td><td>Crude but safe</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>Community submissions can optionally carry declared metadata through the existing web form. If
+they do not, the inference path still places them sensibly.</p>
+
+<h3>Content providers and the dependency stance</h3>
+
+<p>Content is sourced through a provider interface rather than a hardcoded library. The interface
+is small, and it is required regardless of dependency policy because it is what makes agnostic
+discovery possible.</p>
+
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Provider</th><th>Status</th><th>Supplies</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Synthesizer</strong></td><td>v1, always present</td><td>Megastructures and terrain sculpts. No assets involved.</td></tr>
+    <tr><td><strong>MC3DPrint</strong></td><td>v1, required</td><td>141+ curated blueprints, growing via community submissions.</td></tr>
+    <tr><td><strong>Vanilla templates</strong></td><td>Later</td><td>Minecraft's own structure NBTs. The route to relaxing the dependency.</td></tr>
+    <tr><td><strong>Other formats</strong></td><td>Speculative</td><td>Sponge schematics, Litematica, other structure sources.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="box">
+  <span class="label">Decision: MC3DPrint is required in v1, relaxed later</span>
+  <p>Requiring it guarantees a content floor and halves the v1 testing surface, at the cost of
+  making every worldgen user install a tech mod they may not want.</p>
+  <p>The deciding argument is sequencing, not architecture. <strong>Moving from required to
+  optional is non-breaking</strong>, since affected users already have both mods installed.
+  Moving from optional to required breaks every existing install. Starting strict and relaxing is
+  therefore the lower-risk direction.</p>
+  <p>Because the provider abstraction is built from day one, relaxing later means implementing the
+  vanilla-template provider and dropping the dependency declaration. No architectural change.</p>
+</div>
+
+<div class="box warn">
+  <span class="label">What the dependency does not buy</span>
+  <p>It does not remove the synthesizer. MC3DPrint contains nothing at horizon scale, so the awe
+  layer is procedural either way. The dependency simplifies the <em>building</em> layer only.</p>
+</div>
+
+<h3>MC3DPrint as an amplifier</h3>
+
+<p>MC3DPrint (MIT, <a href="https://mc3dprint.dev">mc3dprint.dev</a>) solves the building-scale
+supply problem unusually well:</p>
+
+<ul>
+  <li>A <strong>Structure Scanner</strong> captures any build with block states and connections
+  intact, so producing a new asset costs a scan rather than hand-authored NBT.</li>
+  <li><strong>141 curated blueprints</strong> ship today, organized by footprint tier: from
+  <code>garden_shed</code>, <code>well</code>, and <code>market_stall</code> through
+  <code>bakery</code>, <code>windmill</code>, and <code>watchtower</code> up to
+  <code>church</code>, <code>manor_house</code>, <code>castle_keep</code>, and
+  <code>grand_cathedral</code>.</li>
+  <li>A <strong>web submission pipeline</strong> accepts community blueprints with no GitHub
+  account and no coding, so the library grows without maintainer effort.</li>
+  <li><code>Blueprint.requiredMods()</code> already tracks which mods an asset needs, so a
+  vanilla install automatically filters out blueprints it cannot build.</li>
+  <li>Importers exist for Sponge schematic, Litematica, and vanilla structure formats.</li>
+</ul>
+
+<p>A worldgen consumer of that library inherits every one of those properties. Each community
+submission becomes something that can appear in a generated world.</p>
+
+<div class="box warn">
+  <span class="label">Scope limit</span>
+  <p>The library tops out at building scale. The largest assets are a cathedral and a castle keep,
+  and no horizon-scale megastructure exists in it. This is <strong>not a gap to be filled by
+  scanning more things</strong>; it is the boundary between the assembler and the synthesizer.
+  MC3DPrint supplies buildings. The synthesizer supplies scale.</p>
+  <p>Separately, blueprints carry no worldgen metadata: <code>Blueprint</code> exposes size,
+  palette, block entities, entities, and required mods, but nothing about terrain fit, rarity
+  weight, or biome affinity. That gap is real and has to be closed.</p>
+</div>
+
+<h4>Format note, relevant when the dependency is relaxed</h4>
+
+<p>While MC3DPrint is required, the worldgen mod reads <code>.blueprint</code> files directly. No
+public API is needed on either side, since both formats have the same owner.</p>
+
+<p>If assets ever need to move between the two mods as files, note that MC3DPrint
+<em>imports</em> vanilla structure NBT but only <em>exports</em> Sponge schematic
+(<code>SpongeSchematicExporter</code>, with no vanilla equivalent). Either the worldgen mod reads
+Sponge schematics, which is an open and documented format, or MC3DPrint gains a small vanilla-NBT
+exporter. Both are cheap and neither is on the critical path.</p>
+
+<h2 id="ux">7. What players actually experience</h2>
+
+<div class="scenario">
+  <h4>Vanilla survival, default density</h4>
+  <p>You start a normal world and build a base. For a long while nothing is different, and that is
+  correct.</p>
+  <p>Two thousand blocks out you top a ridge and there is a walled town in the valley. Twenty
+  buildings, streets, a cathedral at the center, half-swallowed by forest. You spend the evening
+  clearing it and the loot justifies the trip.</p>
+  <p>Later you spot a spire on the horizon from a mountaintop and go find out what it is. It turns
+  out to be a terraced mountain carved into a ziggurat with something built on the summit, and you
+  will never see that exact one again.</p>
+  <p>Much later someone on your server says "there is a city out at negative four thousand," and
+  you go.</p>
+</div>
+
+<div class="scenario">
+  <h4>Vanilla survival, density raised in config</h4>
+  <p>The same world with <code>siteSpacing</code> dropped from 200 to 20. Now settlements are a
+  routine part of the landscape rather than an expedition, roads link them, and the world reads as
+  a populated continent instead of a wilderness with secrets in it. A different game, produced by
+  one edited number, and a fully supported way to play.</p>
+</div>
+
+<div class="scenario">
+  <h4>A purpose-built exploration dimension</h4>
+  <p>You mint a fresh world and fly up. Below is a dense ruined settlement. A road runs out of it
+  across open wilderness. A beacon spire is visible on the horizon in one direction, and past it
+  another cluster. The whole world is a circuit of destinations connected by roads, with real
+  emptiness between them so arrival still means something.</p>
+</div>
+
+<div class="box">
+  <span class="label">Note</span>
+  <p>Vanilla is arguably the flagship case, not the fallback. Far more players run
+  vanilla-plus-mods than run any specific dimension mod, and "rare spectacular settlements in any
+  world" has a much larger audience than an addon for one mod.</p>
+</div>
+
+<h2 id="architecture">8. Architecture decision</h2>
+
+<p><strong>Build a separate worldgen mod.</strong> New mod id, own jar, and crucially
+<strong>no dependency on RFTools Dimensions in either direction</strong>. It produces its best
+results inside RFTools dimensions, but never requires them and never reaches into them.</p>
+
+<p>MC3DPrint is a different matter: it is <strong>required in v1</strong> and relaxed to optional
+once the vanilla-template provider exists. See the dependency decision in
+<a href="#supply">section 6</a>. The distinction is deliberate. MC3DPrint covers all eight target
+versions and shares an author, so depending on it costs nothing structurally. RFTools covers two of
+eight and is maintained elsewhere, so depending on it would cap the entire project.</p>
+
+<h3>Options considered</h3>
+
+<div class="tablewrap">
+<table>
+  <thead><tr><th></th><th>Configs and datapacks</th><th>RFTools addon</th><th>Fork RFTools</th><th>Standalone</th></tr></thead>
+  <tbody>
+    <tr><td>Sites, roads, landmarks, entry signals</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+    <tr><td>New RFTools terrain / dimlet types</td><td>No</td><td>No</td><td>Yes</td><td>N/A</td></tr>
+    <tr><td>Works outside RFTools</td><td>No</td><td>Yes</td><td>No</td><td>Yes</td></tr>
+    <tr><td>Version coverage</td><td>n/a</td><td>2 of 8 targets</td><td>2 of 8 targets</td><td><strong>8 of 8</strong></td></tr>
+    <tr><td>Upstream PR required</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+    <tr><td>Effort</td><td>Days</td><td>Weeks to months</td><td>Addon plus fork upkeep</td><td>Weeks to months</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>Why standalone wins</h3>
+
+<p><strong>The version matrix decides it.</strong> The target is everything MC3DPrint supports:
+1.20.1 Forge plus NeoForge 1.21.1, 1.21.8, 1.21.9, 1.21.10, 1.21.11, 26.1, and 26.2. Eight targets.
+RFTools Dimensions exists on <strong>two of those eight</strong> (see
+<a href="#findings">findings</a>). A hard dependency would cap the mod at a quarter of its intended
+version coverage and tie two of those versions to someone else's beta.</p>
+
+<p><strong>Forking buys only rejected capabilities.</strong> A fork adds new terrain types and new
+dimlet types on top of what a standalone mod can already do. Both are explicit non-goals. In
+exchange it means carrying a fork of a 157-file mod, rebasing on upstream forever, and a mod id
+collision that forces a pack to replace RFTools entirely rather than complement it.</p>
+
+<p><strong>No upstream PR is required for any option.</strong> Biome modifiers are a standard
+Forge and NeoForge extension point. RFTools never needs to know this mod exists.</p>
+
+<div class="box">
+  <span class="label">Optional upstream contribution</span>
+  <p>Restoring the commented-out <code>possibleStructureSets()</code> in
+  <code>RFToolsChunkGenerator</code> would make RFTools structure dimlets function again. Small,
+  well-scoped, benefits everyone, and entirely off this project's critical path since the design
+  bypasses structure dimlets.</p>
+</div>
+
+<h3>Repository structure</h3>
+
+<p>Standing up an eight-target build from scratch is weeks of build engineering before a line of
+worldgen gets written. MC3DPrint has already solved it: Stonecutter with seven NeoForge nodes plus
+a Forge legacy branch, version seams using <code>//? if &gt;=1.21.5</code> comment swaps in
+<code>compat/</code>, CI that builds and attaches all jars on release, JDK 17 and 21 handling, a
+gametest oracle, and a test suite that runs on every node.</p>
+
+<p>Preferred: <strong>a new repository that clones MC3DPrint's build scaffolding</strong>. Separate
+mod id and jar, but starting from a known-good multi-version setup. A second jar inside the
+MC3DPrint repo is a legitimate shortcut for proving the concept, at the cost of scope creep in a
+repo with a currently crisp identity.</p>
+
+<h2 id="findings">9. Verified technical findings</h2>
+
+<p>All items tagged <span class="tag">Verified</span> were confirmed by reading source at the
+stated location. Items tagged <span class="tag assume">Unverified</span> are working assumptions
+that need checking before they are built on.</p>
+
+<h3>RFTools Dimensions</h3>
+
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Finding</th><th>Evidence</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>Branch <code>1.20</code> targets Minecraft 1.20.1 on Forge 47.1.3, Java 17, version
+          <code>1.20-11.0.11</code>. Hard deps: McJtyLib <code>1.20-8.0.8</code>, RFToolsBase
+          <code>1.20-5.0.7</code>.</td>
+      <td><code>gradle.properties</code>, <code>mods.toml</code>, shared <code>gradletools.gradle</code></td>
+      <td><span class="tag">Verified</span></td>
+    </tr>
+    <tr>
+      <td>Branch <code>1.21_neo</code> is version <code>1.21-12.0.4</code>, marked
+          <code>curse_type=beta</code>, NeoForge <code>[21.0,)</code>, so Minecraft 1.21.1. Other
+          live branches: <code>1.20.4_neo</code>. <strong>Nothing exists for 1.21.8 and up or for
+          26.x.</strong></td>
+      <td>Remote branch listing and <code>neoforge.mods.toml</code> on that branch</td>
+      <td><span class="tag">Verified</span></td>
+    </tr>
+    <tr>
+      <td><strong>Structure dimlets are inert.</strong> <code>DimensionCreator.getStructures()</code>
+          builds a structure set list and passes it to the chunk generator, which stores and
+          serializes it. The only consumer, <code>possibleStructureSets()</code>, is fully
+          commented out with a <code>@todo 1.19.3</code>. No
+          <code>ChunkGeneratorStructureState</code> override exists anywhere in the source. So
+          <code>structure: none</code> suppresses nothing and named structure dimlets add nothing.</td>
+      <td><code>RFToolsChunkGenerator.java</code> lines 82&ndash;83; exhaustive grep for structure hooks</td>
+      <td><span class="tag">Verified</span></td>
+    </tr>
+    <tr>
+      <td><strong>No dimlet extension API.</strong> <code>DimletType</code> is a Java enum with 14
+          values and <code>CompiledDescriptor.handleDimlet</code> switches on it exhaustively.
+          RFToolsBase advertises <code>IDimletConfigurationManager</code> via IMC
+          <code>getDimletConfigurationManager</code>, but the IMC handler in
+          <code>RFToolsDim.java</code> answers only <code>getDimensionManager</code>. That API is
+          dead 1.12-era surface.</td>
+      <td><code>DimletType.java</code>, <code>RFToolsDim.java</code> lines 72&ndash;77</td>
+      <td><span class="tag">Verified</span></td>
+    </tr>
+    <tr>
+      <td><strong>Biome dimlets accept any registered biome id.</strong>
+          <code>DimletTools.isValidBiome</code> only checks presence in the biome registry. This is
+          the one dimlet type that accepts arbitrary modded identifiers and acts on them.</td>
+      <td><code>DimletTools.java</code> lines 299&ndash;302</td>
+      <td><span class="tag">Verified</span></td>
+    </tr>
+    <tr>
+      <td><strong>Feature injection uses a plain biome modifier.</strong> RFTools adds its own
+          cubes, spheres, and tendrils via <code>forge:add_features</code> targeting
+          <code>#minecraft:is_overworld</code> at step <code>raw_generation</code>. Nothing
+          privileged about it; any mod can do the same.</td>
+      <td><code>data/rftoolsdim/forge/biome_modifier/rftools_feature.json</code></td>
+      <td><span class="tag">Verified</span></td>
+    </tr>
+    <tr>
+      <td>8 of 12 terrain types bypass noise generation entirely via hardcoded Java generators.
+          Only <code>NORMAL</code>, <code>ISLANDS</code>, <code>CAVERN</code>, and
+          <code>CHAOTIC</code> read the noise settings JSON for terrain shape.</td>
+      <td><code>RFToolsChunkGenerator.fillFromNoise</code> switch</td>
+      <td><span class="tag">Verified</span></td>
+    </tr>
+    <tr>
+      <td>Lost Cities integration ships and works, as an <code>ATTRIBUTE</code> dimlet named
+          <code>cities</code> (uncommon, create cost 50), not a terrain type. The profile is
+          hardcoded: <code>cavern</code> for cavern terrain, <code>default</code> for everything
+          else. No way to select wasteland, ancient, atlantis, or the other profiles from inside
+          RFTools.</td>
+      <td><code>AttributeType.java</code>, <code>LostCityCompat.getProfile</code>, <code>base.json</code></td>
+      <td><span class="tag">Verified</span></td>
+    </tr>
+    <tr>
+      <td>Dimlet packages load from <code>config/rftoolsdim/&lt;file&gt;</code> first, falling back
+          to the in-jar copy. The file list is the server config
+          <code>dimlets.dimletPackages</code>; later entries override earlier ones. A mod cannot
+          append to that list, so adding a package requires one pack-side config line.</td>
+      <td><code>DimletPackages.readPackage</code>, <code>ForgeEventHandlers</code> line 106</td>
+      <td><span class="tag">Verified</span></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h3>MC3DPrint</h3>
+
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Finding</th><th>Evidence</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>Two long-lived branches: <code>main</code> (NeoForge, Stonecutter nodes 1.21.1, 1.21.8,
+          1.21.9, 1.21.10, 1.21.11, 26.1, 26.2) and <code>legacy/1.20.1</code> (Forge 47.4.10,
+          Java 17). Definition of Done requires every feature to ship on <strong>all eight
+          targets</strong>.</td>
+      <td><code>settings.gradle</code>, <code>CLAUDE.md</code>, branch listing</td>
+      <td><span class="tag">Verified</span></td>
+    </tr>
+    <tr>
+      <td><strong>The biome-modifier mechanism is already proven across all eight targets.</strong>
+          <code>extrudium_ore</code> ships a configured feature, a placed feature, and a biome
+          modifier: <code>data/mc3dprint/neoforge/biome_modifier/</code> on main and
+          <code>data/mc3dprint/forge/biome_modifier/</code> on legacy, sharing the same feature
+          JSONs.</td>
+      <td>Both branches</td>
+      <td><span class="tag">Verified</span></td>
+    </tr>
+    <tr>
+      <td>141 curated blueprints, 215 bytes to 2.1KB compressed. Curated list is grouped by
+          footprint tier from small through large. Largest assets are
+          <code>grand_cathedral</code> and <code>castle_keep</code>.</td>
+      <td><code>data/mc3dprint/blueprints/</code>, <code>CuratedBlueprints.CURATED_NAMES</code></td>
+      <td><span class="tag">Verified</span></td>
+    </tr>
+    <tr>
+      <td><code>Blueprint</code> exposes <code>sizeX/Y/Z</code>, palette, block entities, entities,
+          and <code>requiredMods()</code>. It carries <strong>no worldgen metadata</strong>: no
+          terrain fit, rarity weight, or biome affinity.</td>
+      <td><code>Blueprint.java</code></td>
+      <td><span class="tag">Verified</span></td>
+    </tr>
+    <tr>
+      <td>Soft-dependency convention is <code>integration/&lt;mod&gt;/&lt;Mod&gt;Compat.java</code>
+          gated on <code>ModList.get().isLoaded(id)</code> inside <code>onCommonSetup</code>, with
+          registrations that simply never match when the mod is absent.</td>
+      <td><code>integration/draconic/DraconicCompat.java</code></td>
+      <td><span class="tag">Verified</span></td>
+    </tr>
+    <tr>
+      <td>Version churn is absorbed by a <code>compat/</code> layer using Stonecutter comment-swap
+          conditionals (<code>//? if &gt;=1.21.5 { ... } else { ... }</code>).</td>
+      <td><code>compat/RegistryCompat.java</code> and siblings</td>
+      <td><span class="tag">Verified</span></td>
+    </tr>
+    <tr>
+      <td>Curated blueprints install into the world file store on server start with deterministic
+          UUIDs, and pack makers can ship their own curated sets the same way. This is a
+          ready-made content extension path.</td>
+      <td><code>CuratedBlueprints.java</code> class docs</td>
+      <td><span class="tag">Verified</span></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="dimlet">10. The MC3DPrint dimlet (separate feature)</h2>
+
+<p>Scoped as its own feature in the MC3DPrint repository, independent of the worldgen mod. It
+provides a discoverable, uncommon dimlet that seeds an RFTools dimension with MC3DPrint content.</p>
+
+<p>A new <code>DimletType</code> is impossible without forking RFTools. The same player-facing
+experience is achievable through the <strong>biome dimlet carrier</strong>:</p>
+
+<ol>
+  <li>MC3DPrint registers its own biome, for example <code>mc3dprint:printworks</code>.</li>
+  <li>An <code>add_features</code> biome modifier attaches the structure placer to
+  <strong>that biome only</strong>, never to a tag.</li>
+  <li>A dimlet package entry declares it <code>"rarity": "uncommon"</code>.</li>
+</ol>
+
+<p>The player finds an uncommon dimlet, drops it in the Enscriber, and the resulting world is
+seeded with MC3DPrint content. Rarity and FE costs are fully controllable from the package JSON.</p>
+
+<h3>Null safety</h3>
+
+<p>This carrier is structurally safer than the existing Draconic Evolution pattern, because it
+needs no RFTools classes at all.</p>
+
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Concern</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr><td>Compile-time dependency on RFTools</td><td>None. No imports, no API jar.</td></tr>
+    <tr><td>Runtime reflection into RFTools</td><td>None.</td></tr>
+    <tr><td>Behaviour without RFTools installed</td><td>The biome is registered but nothing ever selects it. Inert, zero cost.</td></tr>
+    <tr><td>Leakage into the overworld</td><td>None. The modifier targets one biome, not a tag.</td></tr>
+    <tr><td>Crash surface</td><td>Zero. There is nothing to null-check.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>A <code>ModList</code> gate is still wanted for cosmetics only: whether to surface the biome in
+JEI and whether the guidebook mentions it. That matches the existing convention.</p>
+
+<h3>Work items</h3>
+
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Piece</th><th>Location</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td>Biome definition</td><td><code>data/mc3dprint/worldgen/biome/</code></td><td>Registered unconditionally. Harmless when unreferenced.</td></tr>
+    <tr><td>Structure placer feature</td><td>New worldgen package</td><td>The real work. Selects blueprints and stamps them.</td></tr>
+    <tr><td>Configured and placed feature</td><td><code>data/mc3dprint/worldgen/</code></td><td>Mirror the <code>extrudium_ore</code> pattern.</td></tr>
+    <tr><td>Biome modifier</td><td><code>neoforge/biome_modifier/</code> plus <code>forge/</code> on legacy</td><td>Scoped to the one biome.</td></tr>
+    <tr><td>Blueprint placement metadata</td><td>Format extension or side-car manifest</td><td>Does not exist today.</td></tr>
+    <tr><td>Decay and loot passes</td><td>New</td><td>Pristine builds need treatment; blueprints have no loot containers.</td></tr>
+    <tr><td>Dimlet package JSON</td><td>Shipped file plus pack docs</td><td>Requires one pack-side config line.</td></tr>
+    <tr><td><code>RFToolsDimCompat</code></td><td><code>integration/rftoolsdim/</code></td><td>Cosmetic gating only.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="gaps">11. Open questions</h2>
+
+<h3>Genuinely unknown</h3>
+
+<ul>
+  <li><strong>Synthesizer quality.</strong> Whether a generated 150-block ruined ring reads as
+  awesome or as programmer art is an aesthetic empirical question that no amount of reasoning
+  resolves. This is the single largest unvalidated assumption in the document.
+  <br><br>
+  One prior worth testing rather than trusting: what usually separates "procedural" from
+  "programmer art" is <strong>erosion, asymmetry, and material variation</strong>. A clean
+  geometric primitive looks generated; the same primitive with noise-driven damage, asymmetric
+  collapse, weathering at exposed edges, and two or three materials distributed by height or
+  exposure usually reads as intentional. <em>Spike the primitive and the damage pass together.</em>
+  Testing the clean primitive alone will produce a false negative.</li>
+</ul>
+
+<h3>Approach known, details unproven</h3>
+
+<ul>
+  <li><strong>Procedural site composition.</strong> Start with Minecraft's own jigsaw system, which
+  already does "settlement of buildings connected by streets, fitted to terrain," because that is
+  how villages work. It is built in, datapack-driven, and proven at this exact task. Whether it is
+  expressive enough for walled towns with plazas and real variety is the empirical part. Escalate
+  to a custom approach (wave function collapse, or a shape grammar for street networks) only when
+  jigsaw demonstrably limits. Generating density that still feels interesting on the tenth world is
+  where this design lives or dies.</li>
+  <li><strong>Road pathing.</strong> The algorithm is textbook: A* over a terrain cost grid weighted
+  by slope and water crossings, then carve and pave. The genuine difficulty is <strong>chunk
+  locality</strong>. Worldgen runs chunk by chunk and a road spanning thousands of blocks cannot
+  see its own path. The answer is deterministic region-level precomputation: derive the road
+  network for a region purely from the world seed so any chunk can independently ask "does a road
+  cross me" without global state. The shape of the solution is known; how painful it gets in
+  practice is not. Second-riskiest item after the synthesizer.</li>
+</ul>
+
+<h3>Resolved</h3>
+
+<p>Recorded here for traceability. Each is now described in the section noted.</p>
+
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Was open</th><th>Resolution</th><th>Section</th></tr></thead>
+  <tbody>
+    <tr><td>Baseline building library</td>
+        <td>Minecraft's own structure NBTs, loaded via <code>StructureTemplateManager</code>, are a
+        large free baseline covering village houses in five biome styles, outposts, ancient city
+        rooms, and trail ruins. Combined with MC3DPrint being required in v1, no authoring is
+        blocking. <em>Exact asset paths still need confirming against a jar.</em></td>
+        <td>6</td></tr>
+    <tr><td>Placement metadata location</td>
+        <td>Side-car manifest, not a blueprint format extension. Keeps worldgen concerns out of a
+        printing mod, avoids versioning that format, and allows annotating assets the mod does not
+        own. Degrades through inferred and intrinsic tiers when absent.</td>
+        <td>6</td></tr>
+    <tr><td>Loot injection</td>
+        <td>Post-placement scan for containers, then assign loot tables by building role. This is
+        what vanilla does. Solved problem.</td>
+        <td>&mdash;</td></tr>
+    <tr><td>Blueprint bridge ownership</td>
+        <td>No API on either side. The worldgen mod reads <code>.blueprint</code> files directly,
+        since both formats share an owner.</td>
+        <td>6</td></tr>
+    <tr><td>Placement versus existing structures</td>
+        <td>Register sites as real structures with their own <code>structure_set</code>. Spacing,
+        separation, and exclusion zones come from the engine, and the density config becomes the
+        engine's own placement parameters rather than a translation layer.</td>
+        <td>2, 4</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="sequence">12. Sequencing</h2>
+
+<ol>
+  <li><strong>Spike (about a day).</strong> Copy the <code>extrudium_ore</code> biome modifier
+  pattern, retarget it at biomes an RFTools dimension actually uses, mint a dimension, confirm a
+  custom feature fires. Cheap, and it de-risks the single assumption everything else rests on.</li>
+  <li><strong>MC3DPrint dimlet feature.</strong> Its own repo, its own PR. Biome carrier plus a
+  naive blueprint placer. Ships value on its own and validates the blueprint-as-worldgen pipeline
+  before anything is built on top of it.</li>
+  <li><strong>Synthesizer prototype.</strong> Throwaway code that generates terrain sculpts and
+  primitive megaforms and drops the player next to them. No placement logic, no integration, just
+  "does a generated 150-block ruined ring actually look awesome or does it look like programmer
+  art." This validates the riskiest assumption in the document and it is cheap to abandon if the
+  answer is no.</li>
+  <li><strong>The engine.</strong> Site composition on jigsaw, terrain blending, decay and loot
+  passes, entry signals, region layout, roads. The long pole.</li>
+  <li><strong>Theming layer.</strong> Last, because it is a weighting pass over content that has to
+  exist first. Must ship with an off switch.</li>
+</ol>
+
+<footer>
+  <p>Companion notes, including the MC3DPrint blueprint pipeline rationale, live in
+  <code>NOTES.md</code> in this repository.</p>
+</footer>
+
+</div>
+</body>
+</html>
