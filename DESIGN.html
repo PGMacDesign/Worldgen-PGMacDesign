@@ -221,7 +221,26 @@ quietly reintroduce them.</p>
 <p>The unit of placement is never an individual structure. It is a <strong>site</strong>: a
 composed settlement of roughly 15 to 40 buildings with streets between them, a boundary, a
 central feature, terrain flattened and blended underneath, and loot distributed by building role.
-A few hundred blocks across. Finding one is an afternoon, not a chest grab.</p>
+Up to roughly 230 blocks across. Finding one is an afternoon, not a chest grab.</p>
+
+<div class="box warn">
+  <span class="label">Hard engine constraint: 128-block radius</span>
+  <p>Minecraft scans only <strong>8 chunks</strong> around a chunk when collecting structure
+  references, so no structure can reliably exceed a <strong>128-block radius / 256-block
+  diameter</strong>. Pieces beyond that are silently never placed. Verified in vanilla
+  <code>ChunkGenerator.createReferences</code> on both 1.20.1 (at bytecode) and 1.21.1, and
+  independently in YUNG's API as <code>MAX_TOTAL_STRUCTURE_RADIUS = 128</code>.</p>
+  <p>Terrain adaptation spends from the same budget, so the practical ceiling is
+  <strong>232 blocks</strong> across with adaptation, 256 without.</p>
+  <p><strong>Decision: cap a site at ~232 blocks and keep it a single structure.</strong> This is
+  not tight; Better Fortresses fits 169 authored pieces inside that budget. Scale beyond a single
+  site comes from <a href="#density">region layout</a>, where a dense core is a
+  <em>cluster of several sites</em> rather than one enormous one. Multi-start sets and the
+  unbounded region-cache approach were both considered and rejected: the first adds placement
+  coordination for no need yet, the second forfeits <code>/locate</code>, structure references,
+  spawn overrides, and the vanilla beardifier. Moving to multi-start later is cheap; unwinding a
+  region cache is not.</p>
+</div>
 
 <p>This matters because it solves a problem that decay passes only paper over. A pristine,
 player-quality building alone in a forest reads as <em>someone was in creative mode here</em>.
@@ -259,7 +278,7 @@ uniform light sprinkle (forgettable) and saturation (fatigue) at the same time.<
     <tr><td><strong>Horizon landmarks</strong></td><td>Enormous, 60&ndash;150 blocks tall</td>
         <td>Visible from far off. Pulls the player toward it.</td>
         <td>Composition, terraforming, or scanned megastructures</td></tr>
-    <tr><td><strong>Sites</strong></td><td>Settlement, 150&ndash;400 blocks across</td>
+    <tr><td><strong>Sites</strong></td><td>Settlement, up to ~232 blocks across (engine cap)</td>
         <td>The main event. Sustained exploration with a payoff.</td>
         <td>Procedural composition from a building library</td></tr>
     <tr><td><strong>Roads</strong></td><td>Linear, site to site</td>
