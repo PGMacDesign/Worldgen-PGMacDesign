@@ -127,7 +127,7 @@ a recursion depth cap; the underlying range check is a naive `(2n+1)²` scan per
 
 **Document the ungenerated-chunks caveat** wherever density is surfaced (D9).
 
-### PGM-204 (new) Cross-stage worldgen state attachment
+### PGM-218 Cross-stage worldgen state attachment
 
 Implement D8: duck interface on `RandomState`, populated by `@Inject` at `ChunkMap.<init>` TAIL.
 
@@ -135,7 +135,7 @@ Implement D8: duck interface on `RandomState`, populated by `@Inject` at `ChunkM
 reload, world-creation preview) is a clean no-op, and the version-conditional is confined to the
 constructor descriptor.
 
-### PGM-205 (new) Testing baseline
+### PGM-219 Testing baseline
 
 **None of YUNG's seven repos has any tests or CI at all.** Zero `.github/`, zero `src/test`, zero
 `@GameTest`. With eight targets that is not survivable.
@@ -212,7 +212,7 @@ is invisible content and should not be generated at all.
 
 Signals need a diegetic reason. Test by flying, not from the ground.
 
-### PGM-206 (new) Debug harness
+### PGM-220 Debug harness
 
 Build early; it is what makes a multi-generator system tunable.
 
@@ -345,5 +345,8 @@ PGM-184 ─→ PGM-191, PGM-192                 │
                               PGM-202, PGM-203
 ```
 
-PGM-201 is independent of everything and can ship at any time. PGM-204, PGM-205, and PGM-206 are new
-and not yet in Linear; create them or fold them into the nearest existing ticket.
+PGM-201 is independent of everything and can ship at any time.
+
+PGM-218 (state attachment) and PGM-219 (testing baseline) sit in M1 and are not blocked by anything
+except the bootstrap. PGM-220 (debug harness) sits in M2 but is worth pulling forward; it pays for
+itself as soon as there are two generators to tell apart.
