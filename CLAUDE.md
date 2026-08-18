@@ -14,20 +14,21 @@ reading order.
 
 ## CodeRabbit
 
-Configured in `.coderabbit.yaml`. Auto-review is **enabled**, so every non-draft PR gets reviewed
-without needing a label.
+`.coderabbit.yaml` is a verbatim copy of the mc3dprint config. Do not diverge from it without a
+reason; that setup is proven in daily use.
 
-Two things that are easy to get wrong:
+Reviews are triggered by commenting `@coderabbitai review` on the PR. Auto-review is off by
+design.
 
-- `auto_review.base_branches` must list `legacy/1\.20\.1` (escaped regex). Without it CodeRabbit
-  engages only with the default branch and answers "reviews are disabled for this base branch" to
-  everything else, including an explicit `@coderabbitai review`. The legacy half of every change
-  would be silently unreviewable.
-- The key belongs under `reviews.auto_review`, not `reviews`. There is no `reviews.base_branches`
-  in the schema, so that spelling is silently ignored.
+Trigger comments go **raw**: no blockquote, no attribution prefix, no quoting. A `> ` prefix hides
+the mention from the bot's parser and the trigger silently no-ops.
 
-To re-trigger a review, comment `@coderabbitai review`. Bot trigger commands go **raw**, with no
-quoting or attribution prefix, or the mention is hidden from the parser and the trigger no-ops.
+One config gotcha worth knowing: `auto_review.base_branches` must list `legacy/1\.20\.1` (escaped
+regex). Without it CodeRabbit engages only with the default branch and answers "reviews are
+disabled for this base branch" to everything else, including an explicit `@coderabbitai review`, so
+the backport half of every change would be silently unreviewable. The key belongs under
+`reviews.auto_review`, not `reviews`; there is no `reviews.base_branches` in the schema, so that
+spelling is silently ignored.
 
 ## Definition of done
 

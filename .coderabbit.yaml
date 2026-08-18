@@ -1,12 +1,5 @@
-# CodeRabbit configuration.
-#
-# Mirrors the mc3dprint setup, with one deliberate difference: auto_review is
-# ENABLED here. Every PR in this repo is opened by an agent working a ticket, and
-# the review round is part of the build gate, so waiting on a label just adds a
-# step someone will forget.
 language: "en-US"
 early_access: false
-
 reviews:
   profile: "chill"
   request_changes_workflow: false
@@ -14,9 +7,7 @@ reviews:
   poem: false
   review_status: false
   collapse_walkthrough: true
-
-  # Walkthrough components off. The high-level summary plus inline comments is
-  # the signal; the rest is scroll.
+  # Disable all walkthrough components
   changed_files_summary: false
   sequence_diagrams: true
   estimate_code_review_effort: false
@@ -26,40 +17,21 @@ reviews:
   suggested_labels: false
   suggested_reviewers: false
   commit_status: false
-
   tools:
     github-checks:
       enabled: false
-
   auto_review:
-    enabled: true
+    enabled: false
     drafts: false
-
-    # Without this, CodeRabbit only engages with the default branch and answers
-    # "reviews are disabled for this base branch" to everything else, including
-    # an explicit @coderabbitai review. This repo ships every feature as a
-    # main + legacy/1.20.1 pair, so the legacy half would be silently
-    # unreviewable. Regex, so the dots are escaped. The key belongs here rather
-    # than under `reviews`; schema.v2.json has no `reviews.base_branches`, so
-    # that spelling is simply ignored.
+    labels:
+      - "needs-ai-review"
+    # Without this, CodeRabbit only engages with the default branch and answers "reviews are
+    # disabled for this base branch" to everything else, including an explicit
+    # @coderabbitai review. Every fix ships as a main + legacy pair, so the legacy half was
+    # silently unreviewable. Regex, so the dots are escaped. The key belongs here rather than
+    # under `reviews`; schema.v2.json has no `reviews.base_branches`, so that spelling is
+    # simply ignored.
     base_branches:
       - "legacy/1\\.20\\.1"
-
-  path_instructions:
-    - path: "**/*.java"
-      instructions: >-
-        This mod targets Forge 1.20.1 (Java 17) and NeoForge 1.21.1 through 26.2
-        via Stonecutter. Flag any API that does not exist on Java 17 or on the
-        1.20.1 Forge line unless it sits inside a Stonecutter version
-        conditional. Worldgen code must be deterministic from world seed plus
-        position: flag stored Random fields, coordinates XORed into seeds, and
-        any reliance on generation order. Flag writes outside the chunk
-        currently being generated.
-    - path: "docs/**"
-      instructions: >-
-        Docs are the handoff surface for agents picking this project up cold.
-        Flag claims that contradict docs/decisions.md, and flag any decision
-        recorded without its reasoning or its rejected alternatives.
-
 chat:
   auto_reply: true
